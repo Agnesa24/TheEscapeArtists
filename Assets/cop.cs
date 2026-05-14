@@ -2,15 +2,65 @@ using UnityEngine;
 
 public class cop : MonoBehaviour
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    [SerializeField] private float patrolSpeed = 2f;
+    [SerializeField] private float patrolDistance = 4f;
+    [SerializeField] private Animator animator;
+
+    private Vector3 startPos;
+    private int direction = 1;
+    private Vector3 originalScale;
+
     void Start()
     {
-        
+        startPos = transform.position;
+        originalScale = transform.localScale;
+
+        if (animator == null)
+            animator = GetComponent<Animator>();
     }
 
-    // Update is called once per frame
     void Update()
     {
-        
+        Patrol();
+    }
+
+    private void Patrol()
+    {
+        transform.position += Vector3.right * direction * patrolSpeed * Time.deltaTime;
+
+        float dist = transform.position.x - startPos.x;
+
+        if (dist >= patrolDistance)
+        {
+            direction = -1;
+            Flip();
+        }
+        else if (dist <= -patrolDistance)
+        {
+            direction = 1;
+            Flip();
+        }
+
+        if (animator != null)
+            animator.SetBool("isWalking", true);
+    }
+
+    private void Flip()
+    {
+        transform.localScale = new Vector3(
+            -Mathf.Sign(direction) * Mathf.Abs(originalScale.x),
+            originalScale.y,
+            originalScale.z
+        );
+    }
+
+    private void OnTriggerEnter2D(Collider2D collision)
+    {
+        if (collision.CompareTag("Player"))
+        {
+            PlayerDeath death = collision.GetComponent<PlayerDeath>();
+            if (death != null)
+                death.Die();
+        }
     }
 }
